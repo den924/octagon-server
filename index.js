@@ -1,3 +1,5 @@
+const db = require("./db");
+
 const express = require("express");
 
 const app = express();
@@ -36,6 +38,90 @@ app.get("/dynamic", (req, res) => {
         body: result.toString()
     });
 
+});
+
+// Получить
+app.all("/getAllItems", (req, res) => {
+    db.query("SELECT * FROM Items", (err, results) => {
+        if (err) return res.json(null);
+        res.json(results);
+    });
+});
+
+// Добавить
+app.all("/addItem", (req, res) => {
+    const { name, desc } = req.query;
+    if (!name || !desc)
+        return res.json(null);
+    db.query(
+        "INSERT INTO Items(name, `desc`) VALUES(?,?)",
+        [name, desc],
+        (err, result) => {
+            if (err)
+                return res.json(null);
+            db.query(
+                "SELECT * FROM Items WHERE id=?",
+                [result.insertId],
+                (err, rows) => {
+                    if (err)
+                        return res.json(null);
+                    res.json(rows[0]);
+                });
+        });
+});
+
+// Удалить
+app.all("/deleteItem", (req, res) => {
+    const id = Number(req.query.id);
+    if (isNaN(id))
+        return res.json(null);
+    db.query(
+        "SELECT * FROM Items WHERE id=?",
+        [id],
+        (err, rows) => {
+            if (err)
+                return res.json(null);
+            if (rows.length == 0)
+                return res.json({});
+            db.query(
+                "DELETE FROM Items WHERE id=?",
+                [id],
+                () => {
+                    res.json(rows[0]);
+                });
+        });
+});
+
+// Обновить
+app.all("/updateItem", (req, res) => {
+    const id = Number(req.query.id);
+    const { name, desc } = req.query;
+    if (isNaN(id) || !name || !desc)
+        return res.json(null);
+    db.query(
+        "SELECT * FROM Items WHERE id=?",
+        [id],
+        (err, rows) => {
+            if (err)
+                return res.json(null);
+            if (rows.length == 0)
+                return res.json({});
+            db.query(
+                "UPDATE Items SET name=?, `desc`=? WHERE id=?",
+                [name, desc, id],
+                (err) => {
+                    if (err)
+                        return res.json(null);
+                    db.query(
+                        "SELECT * FROM Items WHERE id=?",
+                        [id],
+                        (err, rows2) => {
+                            if (err)
+                                return res.json(null);
+                            res.json(rows2[0]);
+                        });
+                });
+        });
 });
 
 app.listen(3000, () => {
