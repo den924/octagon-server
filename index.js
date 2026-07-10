@@ -4,6 +4,8 @@ const express = require("express");
 
 const TelegramBot = require("node-telegram-bot-api");
 
+const puppeteer = require("puppeteer");
+
 const app = express();
 
 const token = "8807005391:AAGvwItKG8YjlvvUakCaH8c7gTwBnfxqwAs";
@@ -27,7 +29,9 @@ bot.onText(/\/help/, (msg) => {
         "/creator - создатель бота\n" +
         "/randomItem - случайный предмет\n" +
         "/deleteItem ID - удалить предмет\n" +
-        "/getItemByID ID - получить предмет по ID"
+        "/getItemByID ID - получить предмет по ID\n" +
+        "!qr - Отправьте ссылку/текс и команда преобразуетв qr\n" +
+	"!webscr - Отправте ссылку на сайт и команда пришлет скриншот с сайта"
     );
 });
 
@@ -121,6 +125,48 @@ bot.onText(/\/getItemByID (.+)/, (msg, match) => {
             );
         }
     );
+});
+
+bot.onText(/^\!qr (.+)/, (msg, match) => {
+    const data = encodeURIComponent(match[1]);
+    const image = "https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=" + data;
+    bot.sendPhoto(msg.chat.id, image);
+});
+
+bot.onText(/^\!webscr (.+)/, async (msg, match) => {
+    let url = match[1].trim();
+    if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        url = "https://" + url;
+    }
+    try {
+        const browser = await puppeteer.launch({
+            headless: true
+        });
+        const page = await browser.newPage();
+        await page.setViewport({
+            width: 1280,
+            height: 720
+        });
+        await page.goto(url, {
+            waitUntil: "networkidle2",
+            timeout: 30000
+        });
+        await page.screenshot({
+            path: "screenshot.png",
+            fullPage: true
+        });
+        await browser.close();
+        await bot.sendPhoto(
+            msg.chat.id,
+            "screenshot.png"
+        );
+    } catch (error) {
+        bot.sendMessage(
+            msg.chat.id,
+            "Ошибка при создании скриншота."
+        );
+        console.log(error);
+    }
 });
 
 // Главная страница
