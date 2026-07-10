@@ -22,8 +22,12 @@ bot.onText(/\/start/, (msg) => {
 bot.onText(/\/help/, (msg) => {
     bot.sendMessage(
         msg.chat.id,
+        "Доступные команды:\n\n" +
         "/site - сайт Октагона\n" +
-        "/creator - создатель бота"
+        "/creator - создатель бота\n" +
+        "/randomItem - случайный предмет\n" +
+        "/deleteItem ID - удалить предмет\n" +
+        "/getItemByID ID - получить предмет по ID"
     );
 });
 
@@ -38,6 +42,84 @@ bot.onText(/\/creator/, (msg) => {
     bot.sendMessage(
         msg.chat.id,
         "Белогубцев Даниил"
+    );
+});
+
+bot.onText(/\/randomItem/, (msg) => {
+    db.query(
+        "SELECT * FROM Items ORDER BY RAND() LIMIT 1",
+        (err, rows) => {
+            if (err || rows.length === 0) {
+                return bot.sendMessage(
+                    msg.chat.id,
+                    "Ошибка"
+                );
+            }
+            const item = rows[0];
+            bot.sendMessage(
+                msg.chat.id,
+                `(${item.id}) - ${item.name}: ${item.desc}`
+            );
+        }
+    );
+});
+
+bot.onText(/\/deleteItem (.+)/, (msg, match) => {
+    const id = Number(match[1]);
+    if (isNaN(id)) {
+        return bot.sendMessage(
+            msg.chat.id,
+            "Ошибка"
+        );
+    }
+    db.query(
+        "DELETE FROM Items WHERE id=?",
+        [id],
+        (err, result) => {
+            if (err) {
+                return bot.sendMessage(
+                    msg.chat.id,
+                    "Ошибка"
+                );
+            }
+            if (result.affectedRows === 0) {
+                return bot.sendMessage(
+                    msg.chat.id,
+                    "Ошибка"
+                );
+            }
+            bot.sendMessage(
+                msg.chat.id,
+                "Удачно"
+            );
+        }
+    );
+});
+
+bot.onText(/\/getItemByID (.+)/, (msg, match) => {
+    const id = Number(match[1]);
+    if (isNaN(id)) {
+        return bot.sendMessage(
+            msg.chat.id,
+            "Ошибка"
+        );
+    }
+    db.query(
+        "SELECT * FROM Items WHERE id=?",
+        [id],
+        (err, rows) => {
+            if (err || rows.length === 0) {
+                return bot.sendMessage(
+                    msg.chat.id,
+                    "Ошибка"
+                );
+            }
+            const item = rows[0];
+            bot.sendMessage(
+                msg.chat.id,
+                `(${item.id}) - ${item.name}: ${item.desc}`
+            );
+        }
     );
 });
 
