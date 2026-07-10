@@ -19,6 +19,28 @@ bot.onText(/\/start/, (msg) => {
     );
 });
 
+bot.onText(/\/help/, (msg) => {
+    bot.sendMessage(
+        msg.chat.id,
+        "/site - сайт Октагона\n" +
+        "/creator - создатель бота"
+    );
+});
+
+bot.onText(/\/site/, (msg) => {
+    bot.sendMessage(
+        msg.chat.id,
+        "https://octagon-students.ru/about"
+    );
+});
+
+bot.onText(/\/creator/, (msg) => {
+    bot.sendMessage(
+        msg.chat.id,
+        "Белогубцев Даниил"
+    );
+});
+
 // Главная страница
 app.get("/", (req, res) => {
     res.send("<h1>Привет, Октагон!</h1>");
