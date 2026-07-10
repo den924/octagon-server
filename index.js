@@ -2,7 +2,22 @@ const db = require("./db");
 
 const express = require("express");
 
+const TelegramBot = require("node-telegram-bot-api");
+
 const app = express();
+
+const token = "8807005391:AAGvwItKG8YjlvvUakCaH8c7gTwBnfxqwAs";
+
+const bot = new TelegramBot(token, {
+    polling: true
+});
+
+bot.onText(/\/start/, (msg) => {
+    bot.sendMessage(
+        msg.chat.id,
+        "Привет, октагон!"
+    );
+});
 
 // Главная страница
 app.get("/", (req, res) => {
