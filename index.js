@@ -6,6 +6,9 @@ const TelegramBot = require("node-telegram-bot-api");
 
 const puppeteer = require("puppeteer");
 
+const cron = require("node-cron");
+const { setIntervalAsync } = require("set-interval-async");	
+
 const app = express();
 
 const token = "8807005391:AAGvwItKG8YjlvvUakCaH8c7gTwBnfxqwAs";
@@ -168,6 +171,78 @@ bot.onText(/^\!webscr (.+)/, async (msg, match) => {
         console.log(error);
     }
 });
+
+bot.on("message", (msg) => {
+    const userId = msg.from.id;
+    db.query(
+        "SELECT * FROM Users WHERE id=?",
+        [userId],
+        (err, rows) => {
+            if (err) return;
+            if (rows.length === 0) {
+                db.query(
+                    "INSERT INTO Users(id, lastMessage) VALUES(?, NOW())",
+                    [userId]
+                );
+            } else {
+                db.query(
+                    "UPDATE Users SET lastMessage = NOW() WHERE id=?",
+                    [userId]
+                );
+            }
+        }
+    );
+});
+
+function sendRandomItem(chatId) {
+    db.query(
+        "SELECT * FROM Items ORDER BY RAND() LIMIT 1",
+        (err, rows) => {
+            if (err || rows.length === 0)
+                return;
+            const item = rows[0];
+            bot.sendMessage(
+                chatId,
+                `(${item.id}) - ${item.name}: ${item.desc}`
+            );
+        }
+    );
+}
+
+cron.schedule(
+    "0 13 * * *",
+    () => {
+        db.query(
+            "SELECT * FROM Users WHERE lastMessage < DATE_SUB(NOW(), INTERVAL 2 DAY)",
+            (err, users) => {
+                if (err){
+                    console.log(err);
+                    return;
+                }
+                users.forEach(user => {
+                    sendRandomItem(user.id);
+                });
+            }
+        );
+    },
+    {
+        timezone: "Europe/Moscow"
+    }
+);
+
+setIntervalAsync(async () => {
+    console.log("Database check...");
+    db.query(
+        "SELECT 1",
+        (err) => {
+            if (err) {
+                console.log("Database connection error");
+            } else {
+                console.log("Database OK");
+            }
+        }
+    );
+}, 60000);
 
 // Главная страница
 app.get("/", (req, res) => {
